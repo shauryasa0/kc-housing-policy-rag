@@ -32,6 +32,14 @@ sources.yaml ──► download ──► parse ──► chunk ──► [embed
 | `chunk` | Section-aware chunking: chunks never cross headings, carry the full heading path (e.g. `Findings > Shelter`), page range, and a ~40-word overlap; tiny leftovers merge into the previous chunk; tables become their own chunks with headers repeated when split. |
 | `stats` | Chunk count, size distribution, table share, and fraction of chunks without a section (a parse-quality signal). |
 
+**Current corpus:** 18 public KCRHA reports (2016 to 2026 Point-in-Time counts, 2026 subregion and family supplements,
+Five-Year Plan and 2025-2030 addendum), about 1,100 pages, producing **1,268 chunks** (328 table chunks, median 156 words,
+<1% without a section heading).
+
+Parser tuning from the real corpus: table-of-contents dot-leader lines, stat callouts ("TOTAL: 813"), lowercase wrapped
+fragments, all-empty table columns, and number-only chart labels are filtered; "Contents" and "Table of Figures"
+sections are skipped.
+
 Each chunk also gets a contextual header (`title (year) / section path`) via `contextualize()` for embedding, which
 helps retrieval when a chunk alone doesn't name the report or year.
 

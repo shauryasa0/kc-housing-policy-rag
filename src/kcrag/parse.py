@@ -24,6 +24,7 @@ MARGIN_FRAC = 0.08
 REPEAT_FRAC = 0.5
 _BOLD_FLAG = 1 << 4
 _PAGE_NUM = re.compile(r"^(page\s*)?\d{1,4}(\s*(of|/)\s*\d{1,4})?$", re.IGNORECASE)
+_TOC_LINE = re.compile(r"(\.\s?){4,}\s*\d*\s*$")  # "Executive Summary ........ 4"
 
 
 @dataclass
@@ -55,6 +56,9 @@ def table_to_markdown(rows: list[list[str | None]]) -> str:
         return ""
     width = max(len(r) for r in rows)
     rows = [r + [""] * (width - len(r)) for r in rows]
+    keep = [j for j in range(width) if any(r[j] for r in rows)]  # drop all-empty columns
+    rows = [[r[j] for j in keep] for r in rows]
+    width = len(keep)
     header, *body = rows
     out = ["| " + " | ".join(header) + " |", "|" + "---|" * width]
     out += ["| " + " | ".join(r) + " |" for r in body]
@@ -117,6 +121,10 @@ def _is_heading(ln: Line, body: float) -> bool:
     words = ln.text.split()
     if not words or len(words) > MAX_HEADING_WORDS or not any(c.isalpha() for c in ln.text):
         return False
+    if sum(any(c.isalpha() for c in w) for w in words) / len(words) <= 0.5:
+        return False  # stat callouts like "TOTAL: 813" or "26% Increase"
+    if not (ln.text[0].isupper() or ln.text[0].isdigit()):
+        return False  # wrapped sentence fragments ("system", "of the plan") are not headings
     if ln.size >= body * HEADING_SIZE_RATIO:
         return True
     return ln.bold and ln.size >= body * 0.95 and len(words) <= 10 and not ln.text.endswith((".", ","))
@@ -135,7 +143,8 @@ def _join(parts: list[str]) -> str:
 def build_blocks(lines: list[Line], tables, n_pages: int) -> list[Block]:
     body = _body_size(lines)
     running = _running_lines(lines, n_pages)
-    kept = [ln for ln in lines if _norm(ln.text) not in running and not _PAGE_NUM.match(ln.text)]
+    kept = [ln for ln in lines if _norm(ln.text) not in running
+            and not _PAGE_NUM.match(ln.text) and not _TOC_LINE.search(ln.text)]
 
     heading_sizes = sorted({ln.size for ln in kept if _is_heading(ln, body)}, reverse=True)
     level_of = {s: min(i + 1, 3) for i, s in enumerate(heading_sizes)}

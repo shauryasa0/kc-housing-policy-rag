@@ -69,3 +69,20 @@ def test_contextualize_includes_title_and_section():
     c = chunk_doc(_doc([Block(kind="heading", text="Findings", page=1, level=1),
                         Block(kind="text", text="z " * 60, page=1)]))[0]
     assert contextualize(c).startswith("T (2024)\nSection: Findings")
+
+
+def test_navigation_sections_skipped_and_hidden_from_path():
+    blocks = [Block(kind="heading", text="Report", page=1, level=1),
+              Block(kind="heading", text="Table of Contents", page=1, level=2),
+              Block(kind="text", text="Intro 3 Findings 7 Methods 12 " * 5, page=1),
+              Block(kind="heading", text="Findings", page=2, level=3),
+              Block(kind="text", text="real words " * 30, page=2)]
+    chunks = chunk_doc(_doc(blocks))
+    assert [c.section for c in chunks] == ["Report > Findings"]
+
+
+def test_numeric_fragments_dropped():
+    blocks = [Block(kind="heading", text="S", page=1, level=1),
+              Block(kind="text", text="13,368 7,685 57% 5,683 43%", page=1),
+              Block(kind="text", text="27% of the unsheltered population live in vehicles.", page=1)]
+    assert "13,368" not in chunk_doc(_doc(blocks))[0].text

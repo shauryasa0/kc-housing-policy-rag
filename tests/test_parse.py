@@ -46,3 +46,24 @@ def test_dehyphenation_and_wrapped_heading():
     blocks = build_blocks(lines, [], n_pages=1)
     assert blocks[0].kind == "heading" and blocks[0].text == "Shelter Capacity and Utilization"
     assert blocks[1].text.startswith("Providers reported increased demand.")
+
+
+def test_toc_lines_and_lowercase_fragments_are_not_headings():
+    mk = lambda t, size, y, bold=False: Line(t, size, bold, 1, y, y + size, 0, 792)  # noqa: E731
+    lines = [mk("Executive Summary .............. 4", 14, 100), mk("system", 10, 120, bold=True),
+             mk("Body text at the dominant size for this page, long enough to win.", 10, 140)]
+    blocks = build_blocks(lines, [], n_pages=1)
+    assert not any(b.kind == "heading" for b in blocks)
+    assert "...." not in " ".join(b.text for b in blocks)
+
+
+def test_table_to_markdown_drops_empty_columns():
+    assert table_to_markdown([["a", "", "b"], ["1", None, "2"]]).splitlines()[0] == "| a | b |"
+
+
+def test_stat_callouts_are_not_headings():
+    mk = lambda t, size, y: Line(t, size, False, 1, y, y + size, 0, 792)  # noqa: E731
+    lines = [mk("TOTAL: 813", 24, 100), mk("Veterans", 18, 140),
+             mk("Body text at the dominant size for this page, long enough to win.", 10, 180)]
+    heads = [b.text for b in build_blocks(lines, [], n_pages=1) if b.kind == "heading"]
+    assert heads == ["Veterans"]

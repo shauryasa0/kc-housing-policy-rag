@@ -1,57 +1,96 @@
 # Public source documents. Each entry is downloaded to data/raw/<id>.pdf.
 # `index_pages` are crawled for additional same-site PDF links (see `kcrag discover`).
 documents:
-  - id: kcrha-pit-2026-exec
-    title: KCRHA Point-in-Time Count 2026 Executive Report
-    publisher: KCRHA
-    year: 2026
-    url: https://kcrha.org/wp-content/uploads/2026/06/KCRHA_Point-in-Time-Count-2026_Executive-Report.pdf
-  - id: kcrha-pit-2026-faq
-    title: 2026 KCRHA PIT FAQ (Initial Release)
-    publisher: KCRHA
-    year: 2026
-    url: https://kcrha.org/wp-content/uploads/2026/06/2026-KCRHA-PIT-FAQ-Initial-Release.pdf
-  - id: kcrha-pit-2024
-    title: Point-in-Time Count 2024, King County (Final)
-    publisher: KCRHA
-    year: 2024
-    url: https://kcrha.org/wp-content/uploads/2025/05/Point-in-Time-Count-2024_King-County_final.pdf
-  - id: kcrha-pit-2024-faq
-    title: KCRHA 2024 PIT Count FAQ v2
-    publisher: KCRHA
-    year: 2024
-    url: https://kcrha.org/wp-content/uploads/2025/04/KCRHA-2024-PIT-Count-FAQ-v2.pdf
-  - id: kcrha-pit-2024-summary-faq
-    title: KCRHA PIT 2024 Summary FAQ
-    publisher: KCRHA
-    year: 2024
-    url: https://kcrha.org/wp-content/uploads/2025/06/KCRHA_PIT-24_Summary-FAQ.pdf
-  - id: count-us-in-2020
-    title: Count Us In 2020
-    publisher: All Home / KCRHA
-    year: 2020
-    url: https://kcrha.org/wp-content/uploads/2020/07/Count-Us-In-2020-Final.pdf
-  - id: count-us-in-2018
-    title: Count Us In 2018
-    publisher: All Home / KCRHA
-    year: 2018
-    url: https://kcrha.org/wp-content/uploads/2020/06/FINALDRAFT-COUNTUSIN2018REPORT-5.25.18.pdf
-  - id: kcrha-5yp-revised-2023
-    title: KCRHA Revised Five Year Plan
-    publisher: KCRHA
-    year: 2023
-    url: https://kcrha.org/wp-content/uploads/2023/05/Revised-Five-Year-Plan-5.12.pdf
-  - id: kcrha-5yp-exec-2023
-    title: KCRHA Five Year Plan Executive Summary
-    publisher: KCRHA
-    year: 2023
-    url: https://kcrha.org/wp-content/uploads/2023/05/KCRHA_5YP_Exec_Summary_051223.pdf
-  - id: kcrha-5yp-addendum-2025
-    title: KCRHA Five Year Plan Addendum (Public Comment Draft)
-    publisher: KCRHA
-    year: 2025
-    url: https://kcrha.org/wp-content/uploads/2025/10/KCRHA-Five-Year-Plan-Addendum_DRAFT_Public-Comment-Version.pdf
-
+- id: kcrha-pit-2026-exec
+  title: KCRHA Point-in-Time Count 2026 Executive Report
+  publisher: KCRHA
+  year: 2026
+  url: https://kcrha.org/wp-content/uploads/2026/06/KCRHA_Point-in-Time-Count-2026_Executive-Report.pdf
+- id: kcrha-pit-2026-faq
+  title: 2026 KCRHA PIT FAQ (Initial Release)
+  publisher: KCRHA
+  year: 2026
+  url: https://kcrha.org/wp-content/uploads/2026/06/2026-KCRHA-PIT-FAQ-Initial-Release.pdf
+- id: kcrha-pit-2024
+  title: Point-in-Time Count 2024, King County (updated May 2026)
+  publisher: KCRHA
+  year: 2024
+  url: https://kcrha.org/wp-content/uploads/2026/05/2024-Point-in-Time-Count_updated-0521.pdf
+- id: kcrha-pit-2024-faq
+  title: KCRHA 2024 PIT Count FAQ v2
+  publisher: KCRHA
+  year: 2024
+  url: https://kcrha.org/wp-content/uploads/2025/04/KCRHA-2024-PIT-Count-FAQ-v2.pdf
+- id: kcrha-pit-2024-summary-faq
+  title: KCRHA PIT 2024 Summary FAQ
+  publisher: KCRHA
+  year: 2024
+  url: https://kcrha.org/wp-content/uploads/2025/06/KCRHA_PIT-24_Summary-FAQ.pdf
+- id: count-us-in-2020
+  title: Count Us In 2020
+  publisher: All Home / KCRHA
+  year: 2020
+  url: https://kcrha.org/wp-content/uploads/2020/07/Count-Us-In-2020-Final.pdf
+- id: count-us-in-2018
+  title: Count Us In 2018
+  publisher: All Home / KCRHA
+  year: 2018
+  url: https://kcrha.org/wp-content/uploads/2020/06/FINALDRAFT-COUNTUSIN2018REPORT-5.25.18.pdf
+- id: kcrha-5yp-exec-2023
+  title: KCRHA Five Year Plan Executive Summary
+  publisher: KCRHA
+  year: 2023
+  url: https://kcrha.org/wp-content/uploads/2023/05/KCRHA_5YP_Exec_Summary_051223.pdf
+- id: kcrha-5yp-final-2023
+  title: KCRHA Five Year Plan (Final, June 2023)
+  publisher: KCRHA
+  year: 2023
+  url: https://kcrha.org/wp-content/uploads/2023/06/FINAL-KCRHA-Five-Year-Plan-6.1.23.pdf
+- id: kcrha-5yp-addendum-2025-2030
+  title: KCRHA King County Five Year Plan Addendum 2025-2030 (Final)
+  publisher: KCRHA
+  year: 2025
+  url: https://kcrha.org/wp-content/uploads/2026/09/KCRHA-King-County_5YP-Addendum-Final_2025-2030.pdf
+- id: pit-2026-vehicle-residency
+  title: '2026 PIT Supplemental Report: Vehicle Residency (KCRHA & UW)'
+  publisher: KCRHA
+  year: 2026
+  url: https://kcrha.org/wp-content/uploads/2026/12/KCRHA-UW_2026-Vehicle-Residency_PIT-Supplemental-Report.pdf
+- id: pit-2026-family
+  title: '2026 PIT Supplemental Report: Family Homelessness (KCRHA, UW & Mary''s Place)'
+  publisher: KCRHA
+  year: 2026
+  url: https://kcrha.org/wp-content/uploads/2026/12/KCRHA-UW-Marys-Place_2026-Family-Homelessness_PIT-Supplemental-Report.pdf
+- id: pit-2026-vashon
+  title: '2026 PIT Supplemental Report: Vashon Subregion (KCRHA & UW)'
+  publisher: KCRHA
+  year: 2026
+  url: https://kcrha.org/wp-content/uploads/2026/12/KCRHA-UW_2026-Vashon-Subregion_PIT-Supplemental-Report.pdf
+- id: pit-2026-seattle
+  title: '2026 PIT Supplemental Report: Seattle Subregion (KCRHA & UW)'
+  publisher: KCRHA
+  year: 2026
+  url: https://kcrha.org/wp-content/uploads/2026/12/KCRHA-UW_2026-Seattle-Subregion_PIT-Supplemental-Report.pdf
+- id: pit-2024-unsheltered-method
+  title: KCRHA Unsheltered PIT Count 2024 Methodology
+  publisher: KCRHA
+  year: 2024
+  url: https://kcrha.org/wp-content/uploads/2023/11/KCRHA_Unshetered-PIT-count_2024.pdf
+- id: pit-sampling-statistics
+  title: Sampling and Statistics for the PIT Count
+  publisher: KCRHA
+  year: 2023
+  url: https://kcrha.org/wp-content/uploads/2023/11/Sampling-and-Statistics-for-PIT.pdf
+- id: count-us-in-2017
+  title: 2017 King County PIT Count Comprehensive Report
+  publisher: KCRHA
+  year: 2017
+  url: https://kcrha.org/wp-content/uploads/2022/05/2017-King-PIT-Count-Comprehensive-Report-FINAL-DRAFT-5.31.17.pdf
+- id: count-us-in-2016
+  title: Count Us In 2016 Report
+  publisher: KCRHA
+  year: 2016
+  url: https://kcrha.org/wp-content/uploads/2022/05/Count-Us-In-2016-Report-final-1.pdf
 index_pages:
-  - https://kcrha.org/community-data/king-county-point-in-time-count/
-  - https://kcrha.org/about/kcrha-5-year-plan/
+- https://kcrha.org/community-data/king-county-point-in-time-count/
+- https://kcrha.org/about/kcrha-5-year-plan/

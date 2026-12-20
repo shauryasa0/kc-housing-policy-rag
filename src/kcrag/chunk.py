@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from kcrag.schema import Block, Chunk, ParsedDoc
 
+_NAV = re.compile(r"^(table of contents|contents|list of (figures|tables)|table of figures)$", re.I)
 _SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])")
 
 
@@ -79,9 +80,29 @@ def _sections(blocks: list[Block]):
             while stack and stack[-1][0] >= b.level:
                 stack.pop()
             stack.append((b.level, b.text))
-            yield " > ".join(t for _, t in stack), b
+            yield _path(stack), False, b
         else:
-            yield " > ".join(t for _, t in stack) or "(front matter)", b
+            in_nav = bool(stack) and bool(_NAV.match(_strip_label(stack[-1][1])))
+            yield _path(stack) or "(front matter)", in_nav, b
+
+
+def _strip_label(heading: str) -> str:
+    """'Appendix 4: Table of Figures' -> 'Table of Figures'."""
+    return re.sub(r"^(appendix\s+\w+|[A-Z0-9.]+)\s*[:.\-]\s*", "", heading.strip(), flags=re.I)
+
+
+def _path(stack: list[tuple[int, str]]) -> str:
+    """Heading path, leaving out navigation headings such as 'Contents'."""
+    return " > ".join(t for _, t in stack if not _NAV.match(_strip_label(t)))
+
+
+def is_noise(text: str, max_words: int = 15) -> bool:
+    """Short fragments that are mostly numbers (chart labels, axis ticks)."""
+    words = text.split()
+    if len(words) >= max_words:
+        return False
+    alpha = sum(any(c.isalpha() for c in w) for w in words)
+    return alpha / max(len(words), 1) < 0.4
 
 
 def chunk_doc(doc: ParsedDoc, cfg: ChunkConfig | None = None) -> list[Chunk]:
@@ -118,7 +139,9 @@ def chunk_doc(doc: ParsedDoc, cfg: ChunkConfig | None = None) -> list[Chunk]:
                 emit(sec.path, "text", f"{carry} {body}" if carry else body, pages[0], pages[-1])
 
     sec: _Section | None = None
-    for path, b in _sections(doc.blocks):
+    for path, in_nav, b in _sections(doc.blocks):
+        if in_nav or (b.kind == "text" and is_noise(b.text)):
+            continue
         if sec is None or path != sec.path:
             if sec:
                 pack(sec)

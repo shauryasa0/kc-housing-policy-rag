@@ -8,3 +8,5 @@ data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 data/index/
+models/
+data/train/

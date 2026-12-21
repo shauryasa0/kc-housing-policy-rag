@@ -1,4 +1,4 @@
-"""Command-line entry point: `kcrag {discover,download,parse,chunk,stats,all}`."""
+"""Command-line entry point: `kcrag {discover,download,parse,chunk,stats,index,search,ask,all}`."""
 
 from __future__ import annotations
 
@@ -94,6 +94,38 @@ def cmd_stats(args):
     print(json.dumps(stats, indent=2))
 
 
+def cmd_index(args):
+    from kcrag.retrieve import Retriever
+
+    _, _, processed = _paths(args)
+    chunks = [Chunk.model_validate_json(x) for x in (processed / "chunks.jsonl").open()]
+    r = Retriever.build(chunks, model_name=None if args.bm25_only else args.model)
+    out = Path(args.data_dir) / "index"
+    r.save(out)
+    print(f"indexed {len(chunks)} chunks -> {out}")
+
+
+def cmd_search(args):
+    from kcrag.retrieve import Retriever
+
+    r = Retriever.load(Path(args.data_dir) / "index")
+    for h in r.search(args.query, k=args.k, mode=args.mode):
+        c = h.chunk
+        print(f"{h.rank}. [{c.chunk_id}] {c.title} p.{c.page_start} | {c.section[:60]} | {h.sources}")
+        print("   " + c.text[:200].replace("\n", " "))
+
+
+def cmd_ask(args):
+    from kcrag.generate import answer
+    from kcrag.retrieve import Retriever
+
+    r = Retriever.load(Path(args.data_dir) / "index")
+    a = answer(args.query, r.search(args.query, k=args.k, mode=args.mode))
+    print(a.text + "\n")
+    for c in a.citations:
+        print(f"[{c.n}] {c.title}, p.{c.page_start}: \"{c.quote[:150]}\"")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="kcrag")
     p.add_argument("--data-dir", default="data")
@@ -111,6 +143,16 @@ def main(argv=None):
     c.add_argument("--overlap-words", type=int, default=40)
     c.set_defaults(fn=cmd_chunk)
     sub.add_parser("stats").set_defaults(fn=cmd_stats)
+    ix = sub.add_parser("index", help="build BM25 + dense indexes")
+    ix.add_argument("--model", default="BAAI/bge-small-en-v1.5")
+    ix.add_argument("--bm25-only", action="store_true")
+    ix.set_defaults(fn=cmd_index)
+    for name, fn in (("search", cmd_search), ("ask", cmd_ask)):
+        sp = sub.add_parser(name)
+        sp.add_argument("query")
+        sp.add_argument("-k", type=int, default=5)
+        sp.add_argument("--mode", default="hybrid", choices=["bm25", "dense", "hybrid"])
+        sp.set_defaults(fn=fn)
     a = sub.add_parser("all", help="download, parse, chunk, stats")
     a.add_argument("--delay", type=float, default=1.0)
     a.add_argument("--no-tables", action="store_true")

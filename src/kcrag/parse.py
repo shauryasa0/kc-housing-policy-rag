@@ -119,7 +119,7 @@ def _running_lines(lines: list[Line], n_pages: int) -> set[str]:
 
 def _is_heading(ln: Line, body: float) -> bool:
     words = ln.text.split()
-    if not words or len(words) > MAX_HEADING_WORDS or not any(c.isalpha() for c in ln.text):
+    if not words or len(words) > MAX_HEADING_WORDS or sum(c.isalpha() for c in ln.text) < 3:
         return False
     if sum(any(c.isalpha() for c in w) for w in words) / len(words) <= 0.5:
         return False  # stat callouts like "TOTAL: 813" or "26% Increase"

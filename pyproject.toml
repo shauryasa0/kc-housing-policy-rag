@@ -13,10 +13,16 @@ dependencies = [
   "pydantic>=2.6",
   "pyyaml>=6.0",
   "requests>=2.31",
+  "numpy>=1.26",
+  "rank-bm25>=0.2.2",
+  "sentence-transformers>=3.0",
+  "anthropic>=1.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "httpx"]
+app = ["fastapi>=0.110", "uvicorn>=0.29", "streamlit>=1.35"]
+train = ["lightgbm>=4.3", "scikit-learn>=1.4", "matplotlib>=3.8", "transformers>=4.40"]
 
 [project.scripts]
 kcrag = "kcrag.cli:main"

@@ -10,11 +10,19 @@ import streamlit as st
 from kcrag.generate import ABSTAIN
 from kcrag.pipeline import Pipeline
 
-INDEX_DIR = Path(os.environ.get("KCRAG_INDEX", "data/index"))
+ROOT = Path(__file__).resolve().parent
+INDEX_DIR = Path(os.environ.get("KCRAG_INDEX", ROOT / "data/index"))
 st.set_page_config(page_title="King County Homelessness Policy Q&A", layout="wide")
 
+# Streamlit Community Cloud: copy the key from the app's Secrets into the environment.
+try:
+    if "ANTHROPIC_API_KEY" in st.secrets and not os.environ.get("ANTHROPIC_API_KEY"):
+        os.environ["ANTHROPIC_API_KEY"] = st.secrets["ANTHROPIC_API_KEY"]
+except Exception:  # no secrets file configured
+    pass
 
-@st.cache_resource
+
+@st.cache_resource(show_spinner="Loading models...")
 def load() -> Pipeline:
     return Pipeline(INDEX_DIR)
 

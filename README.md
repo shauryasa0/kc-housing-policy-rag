@@ -92,7 +92,7 @@ question -> hybrid retrieval (RRF) -> cross-encoder rerank -> answerability clas
 | Rerank | `rerank.py` | `cross-encoder/ms-marco-MiniLM-L-6-v2` over the top 30 |
 | Abstain | `answerability.py` | Logistic regression vs calibrated LightGBM on 16 retrieval features |
 | Answer | `generate.py` | Claude Messages API with the Citations feature; each passage is a document block, so every citation maps to a report and page |
-| Serve | `api.py`, `app.py` | FastAPI (`/search`, `/ask`) and a Streamlit UI; `Dockerfile` for Hugging Face Spaces |
+| Serve | `api.py`, `app.py` | FastAPI (`/search`, `/ask`) and a Streamlit UI; deployed on Streamlit Community Cloud (`requirements.txt`, prebuilt index in `data/index/`); `Dockerfile` for self-hosting |
 | Fine-tune | `synth.py`, `finetune.py` | doc2query-T5 synthetic questions (eval pages excluded), hard-negative mining, MultipleNegativesRankingLoss |
 
 **Corpus:** 18 reports, about 1,100 pages, 1,268 chunks (328 tables).

@@ -171,7 +171,11 @@ def plot(results):
 
     rows = results["retrieval"]
     fig, ax = plt.subplots(figsize=(8, 3.6))
-    names = [r["name"] for r in rows]
+    pretty = {"bm25 (base bge-small)": "BM25", "dense (base bge-small)": "Dense (bge-small)",
+              "hybrid (base bge-small)": "Hybrid (RRF)", "dense (fine-tuned)": "Dense (fine-tune run 1)",
+              "hybrid (fine-tuned)": "Hybrid (fine-tune run 1)"}
+    names = [pretty.get(r["name"], r["name"].replace("hybrid (base) + rerank", "Hybrid + rerank"))
+             for r in rows]
     vals = [r["recall@5"] for r in rows]
     lo = [v - r["recall@5_ci"][0] for v, r in zip(vals, rows, strict=True)]
     hi = [r["recall@5_ci"][1] - v for v, r in zip(vals, rows, strict=True)]
@@ -180,7 +184,7 @@ def plot(results):
     ax.set_xlim(0, 1)
     ax.set_xlabel("Recall@5 on 88 hand-labeled questions (95% bootstrap CI)")
     for i, v in enumerate(vals):
-        ax.text(v + 0.01, i, f"{v:.2f}", va="center", fontsize=8)
+        ax.text(0.02, i, f"{v:.2f}", va="center", fontsize=9, color="white", fontweight="bold")
     ax.invert_yaxis()
     fig.tight_layout()
     fig.savefig(OUT / "retrieval_ablation.png", dpi=150)

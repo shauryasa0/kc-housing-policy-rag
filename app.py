@@ -42,7 +42,8 @@ for col, ex in zip(cols, examples, strict=True):
 k = st.sidebar.slider("Passages", 3, 10, 5)
 have_key = bool(os.environ.get("ANTHROPIC_API_KEY"))
 if not have_key:
-    st.sidebar.warning("No ANTHROPIC_API_KEY set: showing retrieved passages only.")
+    st.info("Search-only demo: AI-written answers are turned off, so results show the most relevant "
+            "report passages, each with its report and page.")
 
 if q:
     with st.spinner("Searching the reports..."):
@@ -52,6 +53,8 @@ if q:
     if r.abstained and r.answer is None:
         st.info(f"{ABSTAIN} (The answerability model judged the retrieved passages unlikely to "
                 f"contain the answer.)")
+    elif not have_key:
+        st.caption(f"Answerability model: {r.p_answerable:.0%} likely the reports cover this.")
     elif r.answer is not None:
         st.markdown(r.answer.text)
         for c in r.answer.citations:
@@ -63,3 +66,4 @@ if q:
         c = h.chunk
         with st.expander(f"{h.rank}. {c.title} ({c.year}) · {c.section[:80]} · p. {c.page_start}"):
             st.markdown(c.text if c.kind == "table" else c.text[:1500])
+            st.markdown(f"[Open the report at page {c.page_start}]({c.url}#page={c.page_start})")

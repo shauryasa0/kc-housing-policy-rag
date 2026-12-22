@@ -5,6 +5,8 @@ A retrieval-augmented question-answering assistant over **public King County hom
 Five-Year Plan and its 2025-2030 addendum). Answers cite the exact report and page, and a trained
 **answerability classifier** decides when the system should decline instead of guessing.
 
+**Live demo:** https://kc-housing-policy-rag.streamlit.app (search-only: hybrid retrieval, reranking and the answerability classifier run live; Claude-written answers turn on when an API key is configured).
+
 Independent personal project, inspired by my research work with KCRHA and UW. It uses only
 public documents and is not affiliated with or endorsed by KCRHA.
 

@@ -1,70 +1,135 @@
 # kc-housing-policy-rag
 
-A retrieval-augmented question-answering assistant over **public King County and HUD homelessness policy reports**
-(KCRHA Point-in-Time counts, the KCRHA Five-Year Plan, HUD reports). Answers cite the exact document and page, and the
-system is built to **decline when the sources don't support an answer**.
+A retrieval-augmented question-answering assistant over **public King County homelessness reports**
+(KCRHA Point-in-Time counts 2016 to 2026, the 2026 subregion and family supplements, and the KCRHA
+Five-Year Plan and its 2025-2030 addendum). Answers cite the exact report and page, and a trained
+**answerability classifier** decides when the system should decline instead of guessing.
 
-> Status: **Week 1 of 5, ingestion pipeline.** Retrieval, generation, and evaluation land in later milestones (see roadmap).
+Independent personal project, inspired by my research work with KCRHA and UW. It uses only
+public documents and is not affiliated with or endorsed by KCRHA.
 
-## Why this project
+![Retrieval ablation](experiments/retrieval_ablation.png)
 
-Policy reports on homelessness are long, table-heavy PDFs published across several agencies and years. Questions like
-*"How did the unsheltered count change between 2022 and 2024?"* require finding the right table in the right report.
-The project treats this as an ML retrieval problem with a measurable evaluation, not just an LLM wrapper.
+## Results
+
+All numbers come from `python experiments/run_all.py` and are stored in
+[`experiments/results.json`](experiments/results.json).
+
+**Evaluation set:** 88 answerable questions labeled with the report and page(s) that answer them,
+plus 25 on-topic questions the corpus cannot answer (other cities, missing years, data the reports
+don't contain). See [`eval/questions.jsonl`](eval/questions.jsonl). A retrieved chunk counts as a hit
+if it comes from a gold report and overlaps a gold page, so labels survive re-chunking.
+
+### Retrieval (88 answerable questions)
+
+| Method | Recall@1 | Recall@3 | Recall@5 | Recall@10 | MRR@10 |
+|---|---|---|---|---|---|
+| BM25 | 0.52 | 0.73 | **0.82** | 0.86 | 0.64 |
+| Dense (bge-small) | 0.33 | 0.55 | **0.74** | 0.84 | 0.48 |
+| Hybrid (RRF) | 0.50 | 0.77 | **0.85** | 0.93 | 0.65 |
+| Dense (fine-tuned run 1) | 0.31 | 0.53 | **0.69** | 0.83 | 0.47 |
+| Hybrid (fine-tuned run 1) | 0.42 | 0.78 | **0.82** | 0.95 | 0.60 |
+| **Hybrid + cross-encoder rerank** | 0.67 | 0.89 | **0.94** | 0.99 | 0.78 |
+
+Takeaways:
+
+- **Hybrid beats either retriever alone.** BM25 is strong here because policy questions often hinge
+  on exact numbers and named programs; dense retrieval adds paraphrase matches. RRF fusion lifts
+  recall@10 from 0.86 (BM25) to 0.93.
+- **The cross-encoder reranker is the biggest single gain:** recall@5 0.85 to 0.94 and MRR@10
+  0.65 to 0.78 over hybrid retrieval.
+- **Fine-tuning run 1 did not help (a negative result, kept on purpose).** Training bge-small on
+  2,592 doc2query questions with mined hard negatives lowered dense recall@5 from 0.74 to 0.69.
+  Re-encoding at 512 tokens did not recover it, which points to the training data rather than
+  truncation: doc2query (trained on MS MARCO web queries) writes short, generic questions ("what is
+  the pit count?") that look little like real policy questions. Next experiments are listed below.
+- The eval set is small, so 95% bootstrap intervals are wide (shown in the chart). Questions were
+  written while reading specific passages, which can favor lexical overlap and BM25.
+
+### Answerability (abstention)
+
+Test set: the 113 hand-written questions (88 answerable, 25 not). Decision threshold 0.5, fixed in advance.
+
+| Model | AUC | Brier | Unanswerable correctly declined | Answerable wrongly declined | Precision of "decline" |
+|---|---|---|---|---|---|
+| Logistic regression | 0.57 | 0.33 | 12/25 | 42/88 | 0.22 |
+| **LightGBM (isotonic-calibrated, deployed)** | **0.81** | **0.13** | **10/25** | **1/88** | **0.91** |
+
+The deployed classifier is conservative: when it declines it is right 91% of the time, and it
+wrongly blocked only 1 of 88 answerable questions, but it still lets 15 of 25 out-of-scope
+questions through. Those reach the generator, whose prompt also requires it to decline when the
+passages don't contain the answer, so the two layers work together. Logistic regression barely
+beats chance on the hand-written set: its strongest feature (proper nouns missing from the
+passages) fits the synthetic "other city" negatives but not questions like "What is the median rent
+in Seattle?", where every name does appear in the corpus. The tree model uses interactions between
+reranker confidence and retriever agreement that transfer better. Better synthetic negatives are
+the obvious next step.
+
+![Calibration](experiments/answerability_calibration.png)
+
+The classifier uses only retrieval signals (dense and BM25 score shape, reranker confidence,
+retriever agreement, query-term coverage, year and proper-noun matches), not the question topic,
+so it can generalize to new questions. It is trained on synthetic data (doc2query questions as
+in-scope, the same questions moved to another city or an uncovered year as out-of-scope) and tested
+on the hand-written set, which it never sees during training.
 
 ## Architecture
 
 ```
-sources.yaml ──► download ──► parse ──► chunk ──► [embed + BM25 index] ──► retrieve ──► rerank ──► answerability ──► LLM answer + citations
-   (manifest)    (PDFs,       (PyMuPDF:  (section-   (week 2)                (hybrid)    (week 4)   classifier          (week 2)
-                 sha256)      headings,  aware,                                                     (week 4)
-                              tables,    overlap)
-                              de-noise)
+sources.yaml -> download -> parse -> chunk -> BM25 + bge-small index
+                                                   |
+question -> hybrid retrieval (RRF) -> cross-encoder rerank -> answerability classifier
+                                                                  |            |
+                                                              abstain     Claude answer with
+                                                                          citations (report + page)
 ```
 
-## Week 1: ingestion pipeline (done)
+| Stage | Module | Notes |
+|---|---|---|
+| Ingest | `sources.py`, `parse.py` | PyMuPDF layout parsing: heading levels from font size, running header/footer removal, tables to Markdown, TOC and chart-label filtering |
+| Chunk | `chunk.py` | Section-aware, ~300 words, 40-word overlap, section path and page range on every chunk |
+| Retrieve | `retrieve.py` | BM25 (number-aware tokenizer) + `BAAI/bge-small-en-v1.5`, Reciprocal Rank Fusion |
+| Rerank | `rerank.py` | `cross-encoder/ms-marco-MiniLM-L-6-v2` over the top 30 |
+| Abstain | `answerability.py` | Logistic regression vs calibrated LightGBM on 16 retrieval features |
+| Answer | `generate.py` | Claude Messages API with the Citations feature; each passage is a document block, so every citation maps to a report and page |
+| Serve | `api.py`, `app.py` | FastAPI (`/search`, `/ask`) and a Streamlit UI; `Dockerfile` for Hugging Face Spaces |
+| Fine-tune | `synth.py`, `finetune.py` | doc2query-T5 synthetic questions (eval pages excluded), hard-negative mining, MultipleNegativesRankingLoss |
 
-| Stage | What it does |
-|---|---|
-| `discover` | Crawls index pages listed in `data/sources.yaml` for new same-site PDF links and writes `data/discovered.yaml` for review. |
-| `download` | Fetches every manifest PDF with a polite delay, validates the `%PDF` header, caches files, records SHA-256 checksums. |
-| `parse` | PyMuPDF layout parsing: infers body font size per document, detects headings and their levels, removes running headers, footers and page numbers, de-hyphenates wrapped lines, and extracts tables as Markdown (table text is not duplicated in paragraphs). |
-| `chunk` | Section-aware chunking: chunks never cross headings, carry the full heading path (e.g. `Findings > Shelter`), page range, and a ~40-word overlap; tiny leftovers merge into the previous chunk; tables become their own chunks with headers repeated when split. |
-| `stats` | Chunk count, size distribution, table share, and fraction of chunks without a section (a parse-quality signal). |
-
-**Current corpus:** 18 public KCRHA reports (2016 to 2026 Point-in-Time counts, 2026 subregion and family supplements,
-Five-Year Plan and 2025-2030 addendum), about 1,100 pages, producing **1,268 chunks** (328 table chunks, median 156 words,
-<1% without a section heading).
-
-Parser tuning from the real corpus: table-of-contents dot-leader lines, stat callouts ("TOTAL: 813"), lowercase wrapped
-fragments, all-empty table columns, and number-only chart labels are filtered; "Contents" and "Table of Figures"
-sections are skipped.
-
-Each chunk also gets a contextual header (`title (year) / section path`) via `contextualize()` for embedding, which
-helps retrieval when a chunk alone doesn't name the report or year.
+**Corpus:** 18 reports, about 1,100 pages, 1,268 chunks (328 tables).
 
 ## Quickstart
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,app,train]"
 
-kcrag all                 # download -> parse -> chunk -> stats
-kcrag discover            # optional: find more PDFs from the index pages
-pytest -q                 # tests use a synthetic PDF, no network needed
+kcrag all                      # download -> parse -> chunk -> stats
+kcrag index                    # BM25 + embedding index
+kcrag search "How many people live in vehicles?"
+ant auth login                 # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+kcrag ask "How many people live in vehicles in King County?"
+streamlit run app.py           # web UI
+uvicorn kcrag.api:app          # REST API
+
+python experiments/run_all.py  # reproduce every number above (CPU: about 1.5 hours)
+pytest -q
 ```
 
-Outputs go to `data/processed/documents.jsonl` and `data/processed/chunks.jsonl` (git-ignored).
+The answer model defaults to `claude-opus-5-6` (set `KCRAG_MODEL` to change it). Note that Claude
+Opus 5.6 requires 30-day data retention on the API account.
 
-## Roadmap
+## Experiment log and next steps
 
-- [x] **Week 1:** source manifest, download, layout-aware parsing, section-aware chunking, tests and CI
-- [ ] **Week 2:** BM25 + embedding hybrid retrieval, Claude answer generation with citations, FastAPI + Streamlit, deploy (MVP)
-- [ ] **Week 3:** 100-question hand-labeled eval set; fine-tune `bge-small` on LLM-generated query/passage pairs with hard negatives
-- [ ] **Week 4:** cross-encoder reranker; answerability classifier (logistic regression vs LightGBM, calibrated) to abstain on unsupported questions; ablation charts
-- [ ] **Week 5:** polish, architecture diagram, demo video
+| Run | Change | Dense R@5 | Notes |
+|---|---|---|---|
+| base | `bge-small-en-v1.5` | 0.74 | |
+| ft-1 | 1 epoch, lr 2e-5, batch 16, 256 tokens, doc2query queries | 0.69 | negative; query style mismatch |
+
+Planned: lower learning rate / fewer steps; filter synthetic questions by round-trip consistency
+(keep a question only if its source passage ranks top-3); LLM-written questions in the style of the
+eval set; train the reranker instead of the bi-encoder.
 
 ## Data
 
-All documents are public reports from their publishers (see `data/sources.yaml` for URLs). PDFs are not redistributed in
-this repo; the pipeline downloads them from the original source.
+All documents are public reports (URLs in `data/sources.yaml`). PDFs are downloaded from the
+original publisher and not redistributed here.

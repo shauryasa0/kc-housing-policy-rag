@@ -116,11 +116,13 @@ def cmd_search(args):
 
 
 def cmd_ask(args):
-    from kcrag.generate import answer
-    from kcrag.retrieve import Retriever
+    from kcrag.pipeline import Pipeline
 
-    r = Retriever.load(Path(args.data_dir) / "index")
-    a = answer(args.query, r.search(args.query, k=args.k, mode=args.mode))
+    res = Pipeline(Path(args.data_dir) / "index").ask(args.query, k=args.k)
+    if res.answer is None:
+        print(f"Abstained (P(answerable) = {res.p_answerable:.2f})")
+        return
+    a = res.answer
     print(a.text + "\n")
     for c in a.citations:
         print(f"[{c.n}] {c.title}, p.{c.page_start}: \"{c.quote[:150]}\"")

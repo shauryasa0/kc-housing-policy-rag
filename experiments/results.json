@@ -1,0 +1,172 @@
+{
+  "retrieval": [
+    {
+      "name": "bm25 (base bge-small)",
+      "recall@1": 0.5227,
+      "recall@3": 0.7273,
+      "recall@5": 0.8182,
+      "recall@10": 0.8636,
+      "mrr@10": 0.6413,
+      "recall@5_ci": [
+        0.7273,
+        0.8864
+      ]
+    },
+    {
+      "name": "dense (base bge-small)",
+      "recall@1": 0.3295,
+      "recall@3": 0.5455,
+      "recall@5": 0.7386,
+      "recall@10": 0.8409,
+      "mrr@10": 0.478,
+      "recall@5_ci": [
+        0.6477,
+        0.8295
+      ]
+    },
+    {
+      "name": "hybrid (base bge-small)",
+      "recall@1": 0.5,
+      "recall@3": 0.7727,
+      "recall@5": 0.8523,
+      "recall@10": 0.9318,
+      "mrr@10": 0.6527,
+      "recall@5_ci": [
+        0.7727,
+        0.9205
+      ]
+    },
+    {
+      "name": "dense (fine-tuned)",
+      "recall@1": 0.3068,
+      "recall@3": 0.5341,
+      "recall@5": 0.6932,
+      "recall@10": 0.8295,
+      "mrr@10": 0.4694,
+      "recall@5_ci": [
+        0.5909,
+        0.7841
+      ]
+    },
+    {
+      "name": "hybrid (fine-tuned)",
+      "recall@1": 0.4205,
+      "recall@3": 0.7841,
+      "recall@5": 0.8182,
+      "recall@10": 0.9545,
+      "mrr@10": 0.6042,
+      "recall@5_ci": [
+        0.7386,
+        0.8977
+      ]
+    },
+    {
+      "name": "hybrid (base) + rerank",
+      "recall@1": 0.6705,
+      "recall@3": 0.8864,
+      "recall@5": 0.9432,
+      "recall@10": 0.9886,
+      "mrr@10": 0.7824,
+      "recall@5_ci": [
+        0.8864,
+        0.9886
+      ]
+    }
+  ],
+  "finetune": {
+    "pairs": 2592,
+    "triplets": 2592,
+    "train_seconds": 1221,
+    "config": {
+      "base_model": "BAAI/bge-small-en-v1.5",
+      "epochs": 1,
+      "batch_size": 16,
+      "max_seq_length": 256,
+      "lr": 2e-05,
+      "warmup_ratio": 0.1,
+      "hard_negative_rank_range": [
+        3,
+        30
+      ],
+      "seed": 42,
+      "output_dir": "/home/user/kc-housing-policy-rag/models/bge-small-kc"
+    }
+  },
+  "answerability": {
+    "n_train": 1200,
+    "train_pos_rate": 0.5,
+    "n_test": 113,
+    "test_pos_rate": 0.779,
+    "logreg": {
+      "auc": 0.5668,
+      "brier": 0.331,
+      "answer_precision": 0.7797,
+      "answer_recall": 0.5227,
+      "answer_f1": 0.6259,
+      "abstain_precision_on_unanswerable": 0.2222,
+      "abstain_recall_on_unanswerable": 0.48,
+      "answered_unanswerable": 13,
+      "unanswerable_total": 25,
+      "wrongly_abstained_answerable": 42,
+      "calibration": {
+        "pred": [
+          0.079,
+          0.255,
+          0.618,
+          0.966,
+          0.994
+        ],
+        "true": [
+          0.565,
+          0.909,
+          0.957,
+          0.682,
+          0.783
+        ]
+      }
+    },
+    "lightgbm": {
+      "auc": 0.808,
+      "brier": 0.1333,
+      "answer_precision": 0.8529,
+      "answer_recall": 0.9886,
+      "answer_f1": 0.9158,
+      "abstain_precision_on_unanswerable": 0.9091,
+      "abstain_recall_on_unanswerable": 0.4,
+      "answered_unanswerable": 15,
+      "unanswerable_total": 25,
+      "wrongly_abstained_answerable": 1,
+      "calibration": {
+        "pred": [
+          0.508,
+          0.989,
+          0.996
+        ],
+        "true": [
+          0.32,
+          0.902,
+          0.915
+        ]
+      }
+    },
+    "logreg_coefficients": {
+      "proper_nouns_missing": -4.644,
+      "query_len": -1.106,
+      "dense_top1": 0.545,
+      "bm25_top1": 0.472,
+      "rerank_gap12": 0.413,
+      "retriever_overlap10": 0.331,
+      "dense_gap12": -0.265,
+      "query_has_year": -0.261,
+      "top1_in_both": -0.223,
+      "rerank_top1": 0.208,
+      "year_in_top3": -0.165,
+      "dense_mean5": 0.126,
+      "rerank_mean3": 0.125,
+      "bm25_top1_ratio": -0.094,
+      "query_cov_top3": -0.082,
+      "query_cov_top1": -0.065
+    },
+    "deployed_model": "lightgbm"
+  }
+}

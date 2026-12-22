@@ -23,7 +23,8 @@ from kcrag.schema import Chunk
 class FinetuneConfig:
     base_model: str = "BAAI/bge-small-en-v1.5"
     epochs: int = 1
-    batch_size: int = 32
+    batch_size: int = 16
+    max_seq_length: int = 256  # keeps CPU training within ~4 GB RAM
     lr: float = 2e-5
     warmup_ratio: float = 0.1
     hard_negative_rank_range: tuple[int, int] = (3, 30)  # skip the very top: often true positives
@@ -65,6 +66,7 @@ def train(triplets: list[dict], chunks: list[Chunk], cfg: FinetuneConfig) -> Pat
         "negative": [text[t["negative_id"]] for t in triplets],
     }).shuffle(seed=cfg.seed)
     model = SentenceTransformer(cfg.base_model, device="cpu")
+    model.max_seq_length = cfg.max_seq_length
     args = SentenceTransformerTrainingArguments(
         output_dir=cfg.output_dir, num_train_epochs=cfg.epochs, per_device_train_batch_size=cfg.batch_size,
         learning_rate=cfg.lr, warmup_ratio=cfg.warmup_ratio, seed=cfg.seed,

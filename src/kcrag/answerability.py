@@ -18,7 +18,18 @@ FEATURES = [
     "dense_top1", "dense_gap12", "dense_mean5", "bm25_top1", "bm25_top1_ratio",
     "rerank_top1", "rerank_gap12", "rerank_mean3", "retriever_overlap10", "top1_in_both",
     "query_cov_top1", "query_cov_top3", "query_len", "query_has_year", "year_in_top3",
+    "proper_nouns_missing",
 ]
+_PROPER = re.compile(r"(?<!^)(?<![.?!] )\b[A-Z][a-z]{2,}\b")
+
+
+def proper_nouns_missing(question: str, texts: list[str]) -> float:
+    """Share of capitalized words in the question (not sentence-initial) absent from the passages."""
+    names = {m.group(0).lower() for m in _PROPER.finditer(question.strip())}
+    if not names:
+        return 0.0
+    blob = " ".join(texts).lower()
+    return sum(n not in blob for n in names) / len(names)
 _YEAR = re.compile(r"\b(19|20)\d{2}\b")
 
 
@@ -32,11 +43,17 @@ def features(question: str, r: Retriever, reranker, k: int = 5, depth: int = 20)
 
     fused = rrf({"bm25": bm_rank, "dense": dense_rank})[:depth]
     cands = [Hit(r.chunks[i], s, n, src) for n, (i, s, src) in enumerate(fused, 1)]
-    rs = sorted(reranker.scores(question, cands), reverse=True) if reranker else [0.0] * 3
-    top = reranker.rerank(question, cands, k) if reranker else cands[:k]
+    if reranker:
+        raw = reranker.scores(question, cands)
+        order = sorted(range(len(cands)), key=lambda i: -raw[i])
+        rs = [raw[i] for i in order]
+        top = [Hit(cands[i].chunk, raw[i], n, {**cands[i].sources, "rerank": n})
+               for n, i in enumerate(order[:k], 1)]
+    else:
+        rs, top = [0.0] * 3, cands[:k]
     qt = set(tokenize(question))
     cov = [len(qt & set(tokenize(h.chunk.text))) / max(len(qt), 1) for h in top[:3]]
-    years = set(_YEAR.findall(question))
+    q_years_any = bool(_YEAR.search(question))
     q_years = {m.group(0) for m in _YEAR.finditer(question)}
     top_years = {m.group(0) for h in top[:3] for m in _YEAR.finditer(f"{h.chunk.title} {h.chunk.text}")}
     ds = np.sort(dsims)[::-1]
@@ -50,8 +67,10 @@ def features(question: str, r: Retriever, reranker, k: int = 5, depth: int = 20)
         "top1_in_both": float(top[0].chunk.chunk_id in {r.chunks[i].chunk_id for i in bm_rank[:10]}
                               and top[0].chunk.chunk_id in {r.chunks[i].chunk_id for i in dense_rank[:10]}),
         "query_cov_top1": cov[0], "query_cov_top3": max(cov), "query_len": len(question.split()),
-        "query_has_year": float(bool(years)),
+        "query_has_year": float(q_years_any),
         "year_in_top3": float(bool(q_years) and bool(q_years & top_years)) if q_years else 1.0,
+        "proper_nouns_missing": proper_nouns_missing(
+            question, [f"{h.chunk.title} {h.chunk.section} {h.chunk.text}" for h in top[:3]]),
     }
     return f, top
 

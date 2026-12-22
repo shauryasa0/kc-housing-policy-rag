@@ -1,4 +1,4 @@
-"""FastAPI service: /search (retrieval only) and /ask (retrieve + answer with citations)."""
+"""FastAPI service: /search (retrieve + rerank + answerability) and /ask (adds a cited answer)."""
 
 from __future__ import annotations
 
@@ -9,23 +9,22 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from kcrag.retrieve import Retriever
+from kcrag.pipeline import Pipeline
 
 INDEX_DIR = Path(os.environ.get("KCRAG_INDEX", "data/index"))
-app = FastAPI(title="KC Housing Policy RAG", version="0.2.0")
+app = FastAPI(title="KC Housing Policy RAG", version="0.3.0")
 
 
 @lru_cache(maxsize=1)
-def retriever() -> Retriever:
+def pipeline() -> Pipeline:
     if not (INDEX_DIR / "meta.json").exists():
         raise HTTPException(503, f"index not found at {INDEX_DIR}; run `kcrag index` first")
-    return Retriever.load(INDEX_DIR)
+    return Pipeline(INDEX_DIR)
 
 
 class Query(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     k: int = Field(5, ge=1, le=20)
-    mode: str = Field("hybrid", pattern="^(bm25|dense|hybrid)$")
 
 
 def _hit_json(h):
@@ -42,14 +41,15 @@ def health():
 
 @app.post("/search")
 def search(q: Query):
-    return {"hits": [_hit_json(h) for h in retriever().search(q.question, k=q.k, mode=q.mode)]}
+    hits, p = pipeline().retrieve(q.question, q.k)
+    return {"p_answerable": p, "hits": [_hit_json(h) for h in hits]}
 
 
 @app.post("/ask")
 def ask(q: Query):
-    from kcrag.generate import answer
-
-    hits = retriever().search(q.question, k=q.k, mode=q.mode)
-    a = answer(q.question, hits)
-    return {"answer": a.text, "abstained": a.abstained, "model": a.model, "usage": a.usage,
-            "citations": [c.__dict__ for c in a.citations], "hits": [_hit_json(h) for h in hits]}
+    r = pipeline().ask(q.question, q.k)
+    a = r.answer
+    return {"answer": a.text if a else None, "abstained": r.abstained, "p_answerable": r.p_answerable,
+            "model": a.model if a else None, "usage": a.usage if a else {},
+            "citations": [c.__dict__ for c in a.citations] if a else [],
+            "hits": [_hit_json(h) for h in r.hits]}

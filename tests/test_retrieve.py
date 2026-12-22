@@ -86,3 +86,12 @@ def test_answer_abstains_without_hits_or_on_refusal():
 
     a = answer("q", [SimpleNamespace(chunk=CHUNKS[0])], client=Client())
     assert a.abstained and a.text == ABSTAIN
+
+
+def test_answerability_helpers():
+    from kcrag.answerability import perturb_unanswerable, proper_nouns_missing
+
+    assert proper_nouns_missing("What was Portland's count in Seattle?", ["seattle data"]) == 0.5
+    assert proper_nouns_missing("how many people?", ["x"]) == 0.0
+    out = perturb_unanswerable(["How many in King County?", "What changed in 2024?", "What is RDS?"])
+    assert "King County" not in out[0] and "2024" not in out[1] and out[2].startswith("In ")
